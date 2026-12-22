@@ -99,13 +99,27 @@ def ask_model(task, history, img_b64):
             ],
         }
     )
-    resp = requests.post(
-        f"{BASE_URL}/chat/completions",
-        headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
-        json={"model": MODEL, "messages": messages, "temperature": 0},
-        timeout=120,
-    )
-    resp.raise_for_status()
+    last_error = None
+    for attempt in range(4):
+        try:
+            resp = requests.post(
+                f"{BASE_URL}/chat/completions",
+                headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
+                json={"model": MODEL, "messages": messages, "temperature": 0},
+                timeout=120,
+            )
+            if resp.status_code in (429, 500, 502, 503, 504):
+                raise requests.HTTPError(f"{resp.status_code} server sibuk", response=resp)
+            resp.raise_for_status()
+            break
+        except Exception as exc:
+            last_error = exc
+            if attempt < 3:
+                wait = 5 * (attempt + 1)
+                print(f"  Server sibuk, coba lagi dalam {wait} detik...")
+                time.sleep(wait)
+    else:
+        raise last_error
     text = resp.json()["choices"][0]["message"]["content"].strip()
     if text.startswith("```"):
         text = text.strip("`")
