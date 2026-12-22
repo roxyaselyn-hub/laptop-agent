@@ -57,6 +57,7 @@ Actions:
 {"action": "hotkey", "keys": ["ctrl", "l"], "reason": "...", "risky": false}
 {"action": "scroll", "amount": -5, "reason": "...", "risky": false}
 {"action": "wait", "seconds": 2, "reason": "...", "risky": false}
+{"action": "screenshot", "reason": "save proof screenshot to a file", "risky": false}
 {"action": "done", "summary": "what was accomplished"}
 {"action": "ask", "question": "what you need from the user"}
 
@@ -139,6 +140,10 @@ def execute(pyautogui, act):
         pyautogui.scroll(int(act.get("amount", -5)) * 120)
     elif kind == "wait":
         time.sleep(min(float(act.get("seconds", 2)), 15))
+    elif kind == "screenshot":
+        name = time.strftime("proof-%Y%m%d-%H%M%S.png")
+        pyautogui.screenshot(name)
+        print(f"  Screenshot bukti disimpan: {name}")
     else:
         raise ValueError(f"Unknown action: {kind}")
 
